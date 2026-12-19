@@ -13,6 +13,22 @@ Este projeto é um exercício para aprender arquitetura hexagonal. O desenvolved
 - Quando um pedido violar uma regra abaixo, diga qual regra e por quê antes de qualquer coisa. Não contorne em silêncio.
 - Prefira fazer uma pergunta que leve à resposta a entregar a correção pronta, sobretudo em dúvidas de desenho.
 
+## Status da etapa
+
+Toda resposta termina com o status da etapa atual do plano, neste formato:
+
+```
+Etapa N, <assunto>: X% concluída, falta Y%
+Falta:
+- <item pendente>
+- <item pendente>
+```
+
+- A etapa atual é a de menor número que ainda não teve o PR mergeado na `main`. Confira pela branch atual, pelo `git log` e pelo `docs/roadmap.md`.
+- Os itens da etapa são os passos numerados dela no plano, os documentos que a seção 6 do plano marca para ela, o `./mvnw verify` passando e o PR mergeado na `main`. Este último é sempre o último item.
+- O percentual é a quantidade de itens feitos dividida pelo total, arredondada para o inteiro mais próximo. Conte como feito só o que foi conferido no repositório. O que não dá para conferir daqui, como a proteção da `main` no GitHub, conta como pendente com a observação "a confirmar".
+- Quando uma etapa fecha, atualize a situação dela em `docs/roadmap.md` no mesmo PR.
+
 ## Revisão
 
 Quando pedirem "revisa a etapa N" ou uma revisão de código:
@@ -86,10 +102,10 @@ No PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`. A senha do coletivo vem da
 O repositório fica no GitHub. A versão detalhada, com exemplos, está em `docs/desenvolvimento.md`.
 
 - `main` sempre compila e passa no `./mvnw verify`. Só recebe merge de PR, nunca commit direto.
-- Branches: `etapa-<N>/<assunto>` (`etapa-5/tarefa`). Etapa grande vira uma branch por caso de uso (`etapa-5/adiar-tarefa`). Fora das etapas: `fix/<assunto>` e `docs/<assunto>`.
+- Branches: uma por etapa, `etapa-<N>/<assunto>` (`etapa-5/tarefa`). Fora das etapas: `fix/<assunto>` e `docs/<assunto>`.
 - Commits em Conventional Commits, com a descrição em português: `<tipo>(<escopo>): <descrição>`. Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `build`, `chore`. Escopo: o assunto (`tarefa`, `evento`) ou o módulo (`web`, `persistence`).
 - No ciclo de teste primeiro, o teste que falha pode ter commit próprio antes da implementação: `test(tarefa): RN-02 recusa prazo depois do evento`.
-- Um PR por etapa, ou por caso de uso quando a etapa for grande. O título segue o padrão de commit, e a descrição segue `.github/pull_request_template.md`.
+- Toda etapa termina em um PR da branch dela para a `main`, e a etapa só conta como concluída depois do merge. O título segue o padrão de commit, e a descrição segue `.github/pull_request_template.md`.
 - Merge só com `./mvnw verify` passando e a revisão feita.
 - O Claude só faz commit, push ou PR quando pedirem, nunca commita na `main` e nunca usa `--no-verify`.
 

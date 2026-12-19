@@ -1,6 +1,6 @@
 # Modelo de dados da fase 1
 
-A fase 1 usa sete tabelas em PostgreSQL, para um coletivo só. Este desenho é a base da primeira migração do Flyway. A fase 1 é enxuta, para o próprio coletivo usar: sem login, cargos, cobrança nem tabela de coletivo.
+A fase 1 usa nove tabelas em PostgreSQL, para um coletivo só: as sete que vieram do Notion, mais o histórico de prazo e as menções de tarefa. Este desenho é a base das migrações do Flyway, e as regras de negócio que ele sustenta estão em [dominio.md](dominio.md). A fase 1 é enxuta, para o próprio coletivo usar: sem login, cargos, cobrança nem tabela de coletivo.
 
 ## Diagrama entidade-relacionamento
 
@@ -17,6 +17,9 @@ erDiagram
     pessoa ||--o{ line_up : "toca em"
     evento |o--o{ lancamento : gera
     line_up |o--o{ lancamento : "paga cache"
+    tarefa ||--o{ tarefa_historico_prazo : registra
+    tarefa ||--o{ tarefa_mencao : menciona
+    pessoa ||--o{ tarefa_mencao : "mencionada em"
 
     pessoa {
         bigint id PK
@@ -67,6 +70,20 @@ erDiagram
         text area
         date prazo
         date concluida_em
+        timestamptz removida_em
+    }
+    tarefa_historico_prazo {
+        bigint id PK
+        bigint tarefa_id FK
+        date prazo_anterior
+        date prazo_novo
+        text tipo
+        text motivo
+        timestamptz alterado_em
+    }
+    tarefa_mencao {
+        bigint tarefa_id PK, FK
+        bigint pessoa_id PK, FK
     }
     line_up {
         bigint id PK
@@ -98,32 +115,39 @@ Com um coletivo só, membro é a extensão de pessoa para quem faz parte do cole
 
 ## Dicionário de dados
 
-A tabela traz só as colunas que precisam de explicação. Valores permitidos vêm dos bancos do Notion. Trechos marcados com “Proposta” ainda não foram combinados.
+A tabela traz só as colunas que precisam de explicação. Valores permitidos vêm dos bancos do Notion e são gravados como código, como `A_FAZER`, com `CHECK` no banco. A lista de códigos está em [dominio.md](dominio.md#valores-permitidos). Trechos marcados com “Proposta” ainda não foram combinados.
 
 | Tabela | Coluna | O que guarda |
 | --- | --- | --- |
-| todas | id, criado\_em, atualizado\_em | Proposta: chave primária e datas de controle em toda tabela |
-| pessoa | nome\_artistico | O nome principal, mostrado em todas as telas. Proposta: quem não tem nome artístico usa o nome pelo qual o coletivo o conhece |
+| todas | id, criado\_em, atualizado\_em | Chave primária `bigint` gerada pelo banco e datas de controle (`timestamptz`) em toda tabela, menos em `tarefa_mencao`, que é derivada |
+| pessoa | nome\_artistico | Obrigatório. O nome principal, mostrado em todas as telas. Quem não tem nome artístico usa o nome pelo qual o coletivo o conhece |
 | pessoa | nome\_real | Opcional. Usado em contrato e pagamento |
-| pessoa | estilos | Os estilos musicais do DJ, vários num campo só: House, Techno, Acid House, Progressive House, Electro, Breakbeat, Trance, Minimal, Disco, Tech House, Experimental ou Outros. Proposta: lista de texto no PostgreSQL, com índice para filtrar por estilo |
+| pessoa | estilos | Os estilos musicais do DJ, vários num campo só: House, Techno, Acid House, Progressive House, Electro, Breakbeat, Trance, Minimal, Disco, Tech House, Experimental ou Outros. Lista de texto (`text[]`) no PostgreSQL, com índice GIN para filtrar por estilo |
 | pessoa | spotify, soundcloud, instagram, youtube | Os links do DJ, uma coluna opcional para cada um |
 | pessoa | telefone, email | Contatos opcionais. O e-mail não serve de login |
-| membro | pessoa\_id | A pessoa que faz parte do coletivo. Proposta: único, para a pessoa ter no máximo um membro |
+| membro | pessoa\_id | A pessoa que faz parte do coletivo. Único, para a pessoa ter no máximo um membro (RN-09) |
 | membro | area\_principal | Produção, Comunicação, Artístico, Financeiro, Administração, Técnica ou Cenografia |
 | membro | status | Ativo, Inativo ou Afastado |
 | local | endereco, capacidade | Endereço e capacidade do lugar. O evento guarda só o local\_id |
-| evento | status | Ideia, Planejamento, Produção, Divulgação, Confirmado, Realizado ou Cancelado |
+| evento | status | Ideia, Planejamento, Produção, Divulgação, Confirmado, Realizado ou Cancelado. As mudanças seguem a RN-15 |
+| evento | criado\_em | Além de controle, marca o início da sprint do evento (RN-11) |
 | evento | horario\_inicio, horario\_termino | Horários do evento |
-| evento | responsavel\_id | Membro responsável geral |
+| evento | responsavel\_id | Membro responsável geral. Só membro Ativo recebe evento (RN-10) |
 | evento | orcamento\_previsto | Orçamento previsto, em reais |
 | evento | publico\_esperado, publico\_realizado | Base para medir e planejar os próximos eventos |
 | evento | ocupação | Não é coluna: público realizado dividido pela capacidade do local, calculado na consulta |
 | tarefa | evento\_id | Opcional: a tarefa geral do coletivo, como renovar o domínio do site, fica sem evento |
-| tarefa | responsavel\_id | Membro responsável |
+| tarefa | responsavel\_id | Membro responsável. Opcional, mas só membro Ativo recebe tarefa (RN-10) |
+| tarefa | descricao | Texto livre com menções no formato `@[Nome](pessoa:42)` (RN-08) |
 | tarefa | status | A fazer, Fazendo ou Feita |
 | tarefa | prioridade | Baixa, Média, Alta ou Urgente |
 | tarefa | area | Produção, Comunicação, Artístico, Financeiro, Administração, Cenografia ou Técnica |
-| tarefa | prazo, concluida\_em | Prazo e data de conclusão. A situação do prazo é calculada na consulta |
+| tarefa | prazo | Obrigatório. Numa tarefa de evento, começa na data do evento e nunca passa dela (RN-01 e RN-02) |
+| tarefa | concluida\_em | Data de conclusão. A situação do prazo é calculada na consulta (RN-07) |
+| tarefa | removida\_em | Preenchida quando a tarefa é removida. A linha fica, mas some das listagens e do calendário (RN-06) |
+| tarefa\_historico\_prazo | prazo\_anterior, prazo\_novo | O prazo antes e depois de cada mudança (RN-03 e RN-12) |
+| tarefa\_historico\_prazo | tipo, motivo | Adiamento ou antecipação por evento, e o motivo. Na antecipação, o motivo é “evento antecipado” |
+| tarefa\_mencao | tarefa\_id + pessoa\_id | Chave composta. Derivada do texto da tarefa a cada salvamento, para buscar as tarefas em que uma pessoa é mencionada |
 | line\_up | pessoa\_id | A pessoa que toca no evento. Liga evento e DJ |
 | line\_up | evento\_id + pessoa\_id | Combinação única: o mesmo DJ não aparece duas vezes no mesmo evento |
 | line\_up | ordem, horario\_inicio, horario\_termino | Posição e horário do set na noite |
@@ -135,7 +159,7 @@ A tabela traz só as colunas que precisam de explicação. Valores permitidos v�
 | lancamento | categoria | As categorias do Notion, como Ingressos, Bar, Patrocínio e Cachês |
 | lancamento | valor\_previsto | O que se estima ganhar ou gastar |
 | lancamento | valor\_real | O que de fato aconteceu. Fica vazio até acontecer, e a diferença para o previsto mede o erro da estimativa |
-| lancamento | valor\_previsto, valor\_real | Proposta: sempre positivos, e o tipo define se soma ou subtrai |
+| lancamento | valor\_previsto, valor\_real | Sempre positivos, e o tipo define se soma ou subtrai |
 | lancamento | status | Previsto, Confirmado, Pago, Recebido ou Cancelado |
 | lancamento | vencimento, pago\_em, forma\_pagamento | Datas de vencimento e de pagamento, e Pix, Dinheiro, Cartão, Transferência, Boleto ou Outro |
 
@@ -146,11 +170,8 @@ Seis regras guiam o desenho:
 1. **Um coletivo só, por enquanto.** A fase 1 não tem tabela de coletivo. Na fase 2 ela volta, com um coletivo\_id nas tabelas, e a plataforma passa a atender vários coletivos.
 2. **Cada informação mora num lugar só.** Por isso local e pessoa são tabelas próprias, e o endereço se corrige uma vez só.
 3. **O que se calcula não se guarda.** Ocupação, situação do prazo e valor assinado saem de consultas.
-4. **O banco é versionado.** O diagrama fica em Mermaid no repositório, e as migrações do Flyway são a fonte de verdade.
+4. **O banco é versionado.** O diagrama fica em Mermaid no repositório, e as migrações do Flyway são a fonte de verdade. O Hibernate só valida o esquema, e uma migração aplicada nunca é editada.
 5. **A assinatura é do coletivo.** Na fase 2, junto com login e cargos, o membro com papel de dono paga, e planos por faixa de membros definem o preço. A fase 1 não tem cobrança.
 6. **O acesso da fase 1 é por uma senha só.** Quem conhece a senha do coletivo entra e vê tudo. A senha fica em variável de ambiente, nunca no código. Proposta: o sistema só responde por HTTPS, e a senha é trocada quando alguém sai do coletivo.
 
-Pontos em aberto:
-
-- [ ] Conteúdo e redes sociais ficam na fase 2, junto com fornecedor, acervo e reunião. Na fase 1, a área de Comunicação usa as tarefas.
-- [ ] Plano de cobrança, na fase 2: quais faixas de número de membros e quais preços?
+O que fica para a fase 2, e os pontos em aberto dela, estão no [roadmap](roadmap.md).
