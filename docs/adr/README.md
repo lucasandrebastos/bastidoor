@@ -15,10 +15,10 @@ Status possíveis: Proposto, Aceito, Rejeitado, Substituído por NNNN.
 
 | ADR | Decisão | Status | Etapa |
 | --- | --- | --- | --- |
-| 0001 | Arquitetura hexagonal | A escrever | 0 |
-| 0002 | Multi-módulo Maven para garantir as fronteiras | A escrever | 0 |
-| 0003 | Domínio e aplicação sem frameworks e sem Lombok | A escrever | 0 |
-| 0004 | Transação como porta de saída | A escrever | 0 |
+| [0001](0001-arquitetura-hexagonal.md) | Arquitetura hexagonal | Aceito | 0 |
+| [0002](0002-multi-modulo-maven.md) | Multi-módulo Maven para garantir as fronteiras | Aceito | 0 |
+| [0003](0003-nucleo-sem-frameworks.md) | Domínio e aplicação sem frameworks e sem Lombok | Aceito | 0 |
+| [0004](0004-transacao-como-porta.md) | Transação como porta de saída | Aceito | 0 |
 | 0005 | Ids `bigint` gerados pelo banco | A escrever | 2 |
 | 0006 | Calendário como consulta com modelo de leitura próprio | A escrever | 6 |
 | 0007 | Menções como token no texto, com tabela derivada | A escrever | 5 |
