@@ -6,7 +6,7 @@ Um coletivo só, API REST, acesso por uma senha. O andamento segue as etapas do 
 
 | Etapa | Assunto | Situação |
 | --- | --- | --- |
-| 0 | Preparação e documentos de base | Em andamento |
+| 0 | Preparação e documentos de base | Concluída |
 | 1 | Esqueleto multi-módulo, segurança e CI | A fazer |
 | 2 | Pessoa | A fazer |
 | 3 | Membro | A fazer |
