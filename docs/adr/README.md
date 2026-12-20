@@ -16,12 +16,16 @@ Status possíveis: Proposto, Aceito, Rejeitado, Substituído por NNNN.
 | ADR | Decisão | Status | Etapa |
 | --- | --- | --- | --- |
 | [0001](0001-arquitetura-hexagonal.md) | Arquitetura hexagonal | Aceito | 0 |
-| [0002](0002-multi-modulo-maven.md) | Multi-módulo Maven para garantir as fronteiras | Aceito | 0 |
-| [0003](0003-nucleo-sem-frameworks.md) | Domínio e aplicação sem frameworks e sem Lombok | Aceito | 0 |
-| [0004](0004-transacao-como-porta.md) | Transação como porta de saída | Aceito | 0 |
+| [0002](0002-multi-modulo-maven.md) | Multi-módulo Maven para garantir as fronteiras | Substituído por 0011 | 0 |
+| [0003](0003-nucleo-sem-frameworks.md) | Domínio e aplicação sem frameworks e sem Lombok | Substituído por 0012 | 0 |
+| [0004](0004-transacao-como-porta.md) | Transação como porta de saída | Substituído por 0013 | 0 |
 | 0005 | Ids `bigint` gerados pelo banco | A escrever | 2 |
 | 0006 | Calendário como consulta com modelo de leitura próprio | A escrever | 6 |
 | 0007 | Menções como token no texto, com tabela derivada | A escrever | 5 |
 | 0008 | Histórico de prazo e remoção lógica | A escrever | 5 |
-| 0009 | Acesso da fase 1 por senha única | A escrever | 1 |
-| 0010 | API REST antes do front | A escrever | 1 |
+| [0009](0009-senha-unica.md) | Acesso da fase 1 por senha única | Aceito | 1 |
+| [0010](0010-api-antes-do-front.md) | API REST antes do front | Aceito | 1 |
+| [0011](0011-modulo-unico-com-archunit.md) | Módulo único com ArchUnit | Aceito | 1 |
+| [0012](0012-spring-no-nucleo-por-anotacoes.md) | Spring no núcleo só por anotações | Aceito | 1 |
+| [0013](0013-transactional-nos-servicos.md) | `@Transactional` nos serviços | Aceito | 1 |
+| [0014](0014-sem-lombok.md) | Sem Lombok | Aceito | 1 |
