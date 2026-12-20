@@ -1,6 +1,6 @@
 # Bastidoor
 
-API REST que centraliza tarefas, eventos e contatos de um coletivo, com o calendário como visão principal. Java 21, Spring Boot 4.2, PostgreSQL e Flyway, em arquitetura hexagonal (ports and adapters) com Maven multi-módulo.
+API REST que centraliza tarefas, eventos e contatos de um coletivo, com o calendário como visão principal. Java 21, Spring Boot 4.2, PostgreSQL e Flyway, em arquitetura hexagonal (ports and adapters), num módulo Maven só, com a estrutura de pacotes do [buckpal](https://github.com/thombergs/buckpal).
 
 O roteiro está em `docs/plano-de-implementacao.md`. As regras de negócio estão em `docs/dominio.md` (códigos RN-xx), as decisões em `docs/adr/` e o modelo de dados em `docs/modelodedados.md`. Leia o que for relevante antes de sugerir qualquer mudança.
 
@@ -8,8 +8,8 @@ O roteiro está em `docs/plano-de-implementacao.md`. As regras de negócio estã
 
 Este projeto é um exercício para aprender arquitetura hexagonal. O desenvolvedor escreve o código, e o Claude guia e revisa.
 
-- Não escreva código de produção em `bastidoor-domain` nem em `bastidoor-application`, a não ser que o pedido seja explícito. Explique o conceito, mostre assinaturas e aponte o caminho.
-- Nos adapters, no bootstrap, em configuração e em documentação, pode escrever quando pedirem.
+- Não escreva código de produção em `application` (modelo, serviços e portas), a não ser que o pedido seja explícito. Explique o conceito, mostre assinaturas e aponte o caminho.
+- Em `adapter`, `common`, configuração e documentação, pode escrever quando pedirem.
 - Quando um pedido violar uma regra abaixo, diga qual regra e por quê antes de qualquer coisa. Não contorne em silêncio.
 - Prefira fazer uma pergunta que leve à resposta a entregar a correção pronta, sobretudo em dúvidas de desenho.
 
@@ -41,15 +41,28 @@ Quando pedirem "revisa a etapa N" ou uma revisão de código:
 
 ## Regras de arquitetura
 
-Dependências só apontam para dentro: `domain` ← `application` ← `adapter-in-web` / `adapter-out-persistence` ← `bootstrap`.
+Um módulo só, com os pacotes do buckpal (ADR 0011). Dependências só apontam para dentro: `adapter` → `application.port` → `application.domain`. O `ArquiteturaTest` (ArchUnit) confere estas regras em todo `./mvnw verify`.
 
-- `bastidoor-domain` só importa o JDK. Nada de Spring, Jakarta, JPA, Jackson nem Lombok.
-- `bastidoor-application` só importa o JDK e o domínio. Serviços não têm `@Service`, `@Component` nem `@Transactional`: o bootstrap registra os beans, e a transação é a porta `Transacao`.
+```
+com.znsk.bastidoor
+├── adapter/in/web            controllers, DTOs, erros, segurança
+├── adapter/out/persistence   entidades JPA, repositórios, @PersistenceAdapter
+├── application/domain/model  entidades e value objects com as regras
+├── application/domain/service  serviços @UseCase, um por caso de uso
+├── application/port/in       interfaces dos casos de uso e comandos
+├── application/port/out      o que o núcleo precisa de fora
+├── common                    @UseCase, @WebAdapter, @PersistenceAdapter
+└── BastidoorApplication
+```
+
+- `application` nunca depende de `adapter`. `adapter.in` e `adapter.out` não se conhecem.
+- `application.domain.model` não usa JPA, Jackson nem anotação do Spring, não tem setters públicos e não depende de serviços nem de portas (ADR 0012).
+- Os serviços usam do Spring só anotações: `@UseCase` e, quando escrevem, `@Transactional` (ADR 0012 e ADR 0013). Nada de `@Autowired`: dependências pelo construtor.
 - `java.time.Clock` é a única fonte de data e hora do núcleo. Nunca `LocalDate.now()` sem `Clock`.
 - Portas de saída usam tipos próprios. Nada de `Page`, `Pageable`, `Optional` de entidade JPA ou tipo do Spring Data.
 - Agregados se referenciam por id (`PessoaId`, `EventoId`), nunca por objeto.
-- Entidades JPA nunca saem de `bastidoor-adapter-out-persistence`. Controllers não serializam objetos de domínio: convertem DTO em comando e resultado em DTO.
-- Uma dependência nova num módulo exige justificativa, e um ADR se mudar o desenho.
+- Entidades JPA nunca saem de `adapter.out.persistence`. Controllers não serializam objetos de domínio: convertem DTO em comando e resultado em DTO.
+- Uma regra de arquitetura nova vira uma regra no `ArquiteturaTest`. Uma dependência nova no pom exige justificativa, e um ADR se mudar o desenho.
 
 ## Design
 
@@ -59,7 +72,7 @@ Dependências só apontam para dentro: `domain` ← `application` ← `adapter-i
 - Regra de negócio mora no domínio. O serviço orquestra: carrega pelas portas, chama o domínio e salva. O adapter só traduz.
 - Formato de entrada é validado no DTO com Bean Validation. Invariante é validada no domínio.
 - Exceções de domínio viram Problem Details (RFC 9457) no `@RestControllerAdvice`: 400 entrada malformada, 404 não encontrado, 409 conflito, 422 regra violada.
-- Lombok só nos adapters e no bootstrap.
+- Sem Lombok (ADR 0014). Value objects, comandos e DTOs são `record`. O resto é escrito à mão.
 
 ## Nomes
 
@@ -69,15 +82,15 @@ Os conceitos do negócio ficam em português, na linguagem do `docs/dominio.md`.
 - `<Consultar|Listar><Coisa>Query` para portas de leitura
 - `<Coisa>Repository` para portas de persistência, `<Coisa>PersistenceAdapter` para a implementação
 - `<Coisa>JpaEntity`, `<Coisa>Request`, `<Coisa>Response`, `<Porta>EmMemoria` para fakes de teste
-- Pacotes: `com.znsk.bastidoor.<camada>.<assunto>`, como `application.tarefa.port.in` e `adapter.out.persistence.tarefa`
+- Pacotes: o pacote do buckpal mais um subpacote por assunto, como `application.port.in.tarefa`, `application.domain.model.tarefa` e `adapter.out.persistence.tarefa`
 
 ## Testes
 
 - No domínio e na aplicação, o teste vem antes do código. Nos adapters, vem junto.
 - O nome do teste cita a regra quando houver uma: `deveRecusarAdiamentoDepoisDaDataDoEvento_RN02`.
-- Testes de serviço usam fakes em memória, sem Spring e sem Mockito. Cada fake passa pelo mesmo teste de contrato que o adapter real.
+- Testes de serviço criam o serviço com `new`, passando fakes em memória no construtor: sem Spring e sem Mockito. Cada fake passa pelo mesmo teste de contrato que o adapter real.
 - Testes de persistência usam Testcontainers com PostgreSQL, nunca H2.
-- `@WebMvcTest` mocka a porta de entrada. O teste ponta a ponta fica no bootstrap e cobre poucos casos felizes.
+- `@WebMvcTest` mocka a porta de entrada. Os testes ponta a ponta usam `@SpringBootTest` e cobrem poucos casos felizes.
 - Não declare uma etapa pronta sem rodar `./mvnw verify`.
 
 ## Banco de dados
@@ -90,9 +103,9 @@ Os conceitos do negócio ficam em português, na linguagem do `docs/dominio.md`.
 ## Comandos
 
 ```bash
-./mvnw verify                          # compila e roda todos os testes
-./mvnw -pl bastidoor-domain test       # só os testes de um módulo
-./mvnw -pl bastidoor-bootstrap -am spring-boot:run   # sobe a aplicação com o docker compose
+./mvnw verify                          # compila e roda todos os testes, inclusive os de arquitetura
+./mvnw test -Dtest=ArquiteturaTest     # só as regras de arquitetura
+./mvnw spring-boot:run                 # sobe a aplicação com o docker compose
 ```
 
 No PowerShell, use `.\mvnw.cmd` no lugar de `./mvnw`. A senha do coletivo vem da variável de ambiente `BASTIDOOR_SENHA` e nunca entra no código.
@@ -103,7 +116,7 @@ O repositório fica no GitHub. A versão detalhada, com exemplos, está em `docs
 
 - `main` sempre compila e passa no `./mvnw verify`. Só recebe merge de PR, nunca commit direto.
 - Branches: uma por etapa, `etapa-<N>/<assunto>` (`etapa-5/tarefa`). Fora das etapas: `fix/<assunto>` e `docs/<assunto>`.
-- Commits em Conventional Commits, com a descrição em português: `<tipo>(<escopo>): <descrição>`. Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `build`, `chore`. Escopo: o assunto (`tarefa`, `evento`) ou o módulo (`web`, `persistence`).
+- Commits em Conventional Commits, com a descrição em português: `<tipo>(<escopo>): <descrição>`. Tipos: `feat`, `fix`, `test`, `refactor`, `docs`, `build`, `chore`. Escopo: o assunto (`tarefa`, `evento`) ou a camada (`web`, `persistence`).
 - No ciclo de teste primeiro, o teste que falha pode ter commit próprio antes da implementação: `test(tarefa): RN-02 recusa prazo depois do evento`.
 - Toda etapa termina em um PR da branch dela para a `main`, e a etapa só conta como concluída depois do merge. O título segue o padrão de commit, e a descrição segue `.github/pull_request_template.md`.
 - Merge só com `./mvnw verify` passando e a revisão feita.
