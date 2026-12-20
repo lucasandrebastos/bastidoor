@@ -6,4 +6,11 @@ services:
       - 'POSTGRES_PASSWORD=secret'
       - 'POSTGRES_USER=bastidoor'
     ports:
-      - '5432'
+      # Porta fixa, para conectar um cliente como DBeaver ou pgAdmin em localhost:5432.
+      - '5432:5432'
+    volumes:
+      # Volume com nome: os dados sobrevivem a um docker compose down.
+      - 'bastidoor-dados:/var/lib/postgresql/data'
+
+volumes:
+  bastidoor-dados:

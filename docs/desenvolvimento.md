@@ -39,6 +39,20 @@ curl localhost:8080/actuator/health          # aberto, sem senha
 curl -u coletivo:$BASTIDOOR_SENHA localhost:8080/api/...
 ```
 
+## Banco de desenvolvimento
+
+O `./mvnw spring-boot:run` sobe o PostgreSQL do `compose.yaml` sozinho e para junto com a aplicação. Para olhar as tabelas num cliente como DBeaver ou pgAdmin:
+
+| Campo | Valor |
+| --- | --- |
+| Host e porta | `localhost:5432` |
+| Banco | `bastidoor` |
+| Usuário e senha | `bastidoor` / `secret` (só para o ambiente local) |
+
+Os dados ficam no volume `bastidoor-dados`, que o Docker lista como `bastidoor_bastidoor-dados` (o Compose põe o nome do projeto na frente), e sobrevivem a um `docker compose down`. Para começar do zero, apague o volume com `docker compose down -v`. Na próxima subida, o Flyway recria o esquema.
+
+A porta 5432 precisa estar livre: se outro PostgreSQL estiver rodando na máquina, pare-o antes.
+
 ## Pacotes
 
 O desenho está em [arquitetura.md](arquitetura.md). Em resumo, com um subpacote por assunto em cada um:
