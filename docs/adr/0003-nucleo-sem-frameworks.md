@@ -1,6 +1,6 @@
 # 0003. Domínio e aplicação sem frameworks e sem Lombok
 
-- **Status:** Aceito
+- **Status:** Substituído por [0012](0012-spring-no-nucleo-por-anotacoes.md)
 - **Data:** 2026-12-19
 
 ## Contexto

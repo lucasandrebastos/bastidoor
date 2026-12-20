@@ -1,6 +1,6 @@
 # 0004. Transação como porta de saída
 
-- **Status:** Aceito
+- **Status:** Substituído por [0013](0013-transactional-nos-servicos.md)
 - **Data:** 2026-12-19
 
 ## Contexto

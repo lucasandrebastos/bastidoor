@@ -1,6 +1,6 @@
 # 0002. Multi-módulo Maven para garantir as fronteiras
 
-- **Status:** Aceito
+- **Status:** Substituído por [0011](0011-modulo-unico-com-archunit.md)
 - **Data:** 2026-12-19
 
 ## Contexto
