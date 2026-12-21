@@ -51,4 +51,17 @@ class NomeArtisticoTest {
 
     }
 
+    @Test
+    void deveAceitarNomeComExatamente100Caracteres() {
+        String texto = "a".repeat(100);
+
+        assertThat(new NomeArtistico(texto).valor()).isEqualTo(texto);
+    }
+
+    @Test
+    void naoDeveContarOsEspacosDasPontasNoLimite() {
+        String texto = "a".repeat(99);
+
+        assertThat(new NomeArtistico("  " + texto + "  ").valor()).isEqualTo(texto);
+    }
 }

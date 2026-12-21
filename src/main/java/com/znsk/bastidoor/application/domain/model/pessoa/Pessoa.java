@@ -1,7 +1,5 @@
 package com.znsk.bastidoor.application.domain.model.pessoa;
 
-import org.springframework.boot.actuate.endpoint.web.Link;
-
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
@@ -17,13 +15,13 @@ public class Pessoa {
 
     private Pessoa(PessoaId id, NomeArtistico nomeArtistico, String nomeReal, Email email, Set<Estilo> estilos, Links links, String telefone){
         this.id = id;
-        this.nomeArtistico = nomeArtistico;
+        this.nomeArtistico = Objects.requireNonNull(nomeArtistico, "nome artístico");
         this.nomeReal = nomeReal;
         this.email = email;
-        this.estilos = estilos;
-        this.links = links;
+        this.estilos = copiar(estilos);
+        this.links = links == null ? Links.NENHUM : links;
         this.telefone = telefone;
-    };
+    }
 
 
     public static Pessoa cadastrar(NomeArtistico nomeArtistico, String nomeReal, Email email, Set<Estilo> estilos, Links links, String telefone){
@@ -47,7 +45,10 @@ public class Pessoa {
     public PessoaId id() { return id; }
 
     public NomeArtistico nomeArtistico() { return nomeArtistico; }
-    public Links links(){return links;}
+    public String nomeReal() { return nomeReal; }
+    public Email email() { return email; }
+    public String telefone() { return telefone; }
+    public Links links() { return links; }
 
     public Set<Estilo> estilos() { return Set.copyOf(estilos); }
 
